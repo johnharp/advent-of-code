@@ -1,22 +1,50 @@
-import fs from 'node:fs';
+import fs from "node:fs";
 
-const input = fs.readFileSync('input-sample.txt', 'utf-8').trim();
-//const input = fs.readFileSync('input.txt', 'utf-8').trim();
+// const input = fs.readFileSync('input-sample.txt', 'utf-8').trim();
+const input = fs.readFileSync("input.txt", "utf-8").trim();
 
-const lines = input.split('\n');
+const lines = input.split("\n");
 
 function part1(data) {
-    const count = data.reduce((acc, line) => {
-        const num = parseInt(line, 10);
-        return acc + num;
-    }, 0);
+    const sortedKeys = countAndSort(data);
 
-    return count;
+    const answer =
+        sortedKeys[0] *
+        sortedKeys[1] *
+        sortedKeys[2];
+
+    return answer;
 }
 
 function part2(data) {
-  return 0;
+    const sortedKeys = countAndSort(data);
+
+    // we can't use indexing from the end of the array with [] so
+    // need to use .at() method for negative indexing
+    const answer = 
+        sortedKeys.at(-1) * 
+        sortedKeys.at(-2) *
+        sortedKeys.at(-3);
+
+    return answer;
 }
 
-console.log('Part 1:', part1(lines));
-console.log('Part 2:', part2(lines));
+function countAndSort(data) {
+    const counters = {};
+
+    for (const line of data) {
+        const num = parseInt(line);
+        if (!counters[num]) {
+            counters[num] = 0;
+        }
+        counters[num]++;
+    }
+
+    // sort the keys of the counters object in descending order
+    const keys = Object.keys(counters);
+    const sortedKeys = keys.sort((a, b) => counters[b] - counters[a]);
+    return sortedKeys;
+}
+
+console.log("Part 1:", part1(lines));
+console.log("Part 2:", part2(lines));

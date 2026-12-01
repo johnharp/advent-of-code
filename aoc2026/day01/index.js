@@ -1,11 +1,17 @@
 import fs from 'node:fs';
 
-// Switch between 'sample.txt' and 'input.txt'
-const rawInput = fs.readFileSync('sample.txt', 'utf-8').trim();
-const lines = rawInput.split('\n');
+const input = fs.readFileSync('input-sample.txt', 'utf-8').trim();
+//const input = fs.readFileSync('input.txt', 'utf-8').trim();
+
+const lines = input.split('\n');
 
 function part1(data) {
-  return 0;
+    const count = data.reduce((acc, line) => {
+        const num = parseInt(line, 10);
+        return acc + num;
+    }, 0);
+
+    return count;
 }
 
 function part2(data) {

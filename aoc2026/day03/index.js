@@ -1,112 +1,100 @@
 import fs from "node:fs";
 
+const file = "input.txt";
+const input = fs.readFileSync(file, 'utf-8').trim();
+const lines = input.split("\n");
 
-
-
-// const forest = readForest("input-sample.txt");
-const forest = readForest("input.txt");
-const trees = new Set();
-
-
-function part1() {
-    const numSquares = forest.squares.size;
-    return numSquares;
+const start = performance.now();
+console.log("Part 1:", part1(lines));
+console.log("Part 2:", part2(lines));
+const end = performance.now();
+console.log(`Total execution time: ${(end - start).toFixed(3)} ms`);
+function part1(lines) {
+    const trees = loadTrees(lines);
+    const squares = countSquares(trees, false);
+    return squares.size;
 }
 
 function part2() {
-
-    return 0;
+    const trees = loadTrees(lines);
+    const squares = countSquares(trees, true);
+    return squares.size;
 }
 
-//console.log(JSON.stringify([...forest.textSegments], null, 2));
-//console.log(JSON.stringify([...forest.segments], null, 2));
-//console.log(JSON.stringify([...forest.squares], null, 2));
-
-// const others = calcCompletingSegments(forest, {
-//     "dir": "h",
-//     "index": 0,
-//     "start": 0,
-//     "len": 3
-//   });
-// console.log("Completing segments:", others);
-// console.log("Contains all segments:", forestContainsAllSegments(forest, others));
-console.log("Part 1:", part1());
-console.log("Part 2:", part2());
-
-
-
-function readForest(file) {
-    const input = fs.readFileSync(file, 'utf-8').trim();
-
-    const forest = {
-        numRows: 0,
-        numCols: 0,
-        lines:[],
-        segments: new Set(),
-        squares: new Set(),
-    };
-
-    const lines = input.split("\n");
-    forest.lines = lines;
-    forest.numRows = lines.length;
-    forest.numCols = lines[0].length;
-    forestCalcSegments(forest);
-    forestCalcSquares(forest);
-
-    return forest;
-}
-
-function forestCalcSegments(forest) {
-
-    for (let row = 0; row < forest.numRows; row++) {
-        for (let col = 0; col < forest.numCols - 1; col++) {
-            if (forest.lines[row][col] === '#') {
-                const start = col;
-                
-                for (let end = col + 1; end < forest.numCols; end++) {
-                    if (forest.lines[row][end] === '#') {
-                        const key = `h|${row}|${start}|${end - start + 1}`;
-                        forest.segments.add(key);
-                    }
-                }
-            }
-        }
-    }
-
-    for (let col = 0; col < forest.numCols; col++) {
-        for (let row = 0; row < forest.numRows - 1; row++) {
-            if (forest.lines[row][col] === '#') {
-                const start = row;
-                
-                for (let end = row + 1; end < forest.numRows; end++) {
-                    if (forest.lines[end][col] === '#') {
-                        const key = `v|${col}|${start}|${end - start + 1}`;
-                        forest.segments.add(key);
-                    }
-                }
-            }
-        }
-    }
-}
-
-function calcCompletingSegments(forest, seg) {
+function otherTrees(tree1, tree2, allowRotate) {
     const others = [];
 
-    if (seg.dir !== 'h') {
-        throw new Error(`Expected horizontal segment, got ${seg.dir}`);
-    }
+    // row1, col1 = upper left corner
+    // row2, col2 = upper right corner
+    // row3, col3 = lower left corner
+    // row4, col4 = lower right corner
 
-    others.push(`h|${seg.index + seg.len - 1}|${seg.start}|${seg.len}`);
-    others.push(`v|${seg.start}|${seg.index}|${seg.len}`);
-    others.push(`v|${seg.start + seg.len - 1}|${seg.index}|${seg.len}`);
+    const [row1, col1] = tree1.split("|").map(x => parseInt(x));
+    const [row2, col2] = tree2.split("|").map(x => parseInt(x));
+    
+    if (row2 < row1 || col2 < col1) return null;
+    if (!allowRotate && row1 !== row2) return null;
+
+    const rowDiff = row2 - row1;
+    const colDiff = col2 - col1;
+
+    const row3 = row1 + colDiff;
+    const col3 = col1 - rowDiff;
+    const row4 = row2 + colDiff;
+    const col4 = col2 - rowDiff;
+
+    others.push(`${row3}|${col3}`);
+    others.push(`${row4}|${col4}`);
+
     return others;
 }
 
-function forestContainsAllSegments(forest, segs) {
-    for (const seg of segs) {
-        if (!forest.segments.has(seg)) return false;
+function loadTrees(lines) {
+    const trees = new Set();
+
+    const numRows = lines.length;
+    const numCols = lines[0].length;
+
+    for (let row = 0; row < numRows; row++) {
+        for (let col = 0; col < numCols; col++) {
+            if (lines[row][col] === '#') {
+                trees.add(`${row}|${col}`);
+            }
+        }
     }
-    return true;
+
+    return trees;
+}
+
+function countSquares(trees, allowRotate) {
+    const treeArray = [...trees];
+    const squares = new Set();
+
+    for (let i = 0; i < treeArray.length; i++) {
+        const upperLeft = treeArray[i];
+        for (let j = i + 1; j < treeArray.length; j++) {
+            const upperRight = treeArray[j];
+            const others = otherTrees(upperLeft, upperRight, allowRotate);
+
+            if (others && others.every(t => trees.has(t))) {
+                // create a unique key for the square that guarantees
+                // we won't count the same square with corners in a different
+                // order
+                const corners = [
+                    upperLeft,
+                    upperRight,
+                    others[0],
+                    others[1],
+                ];
+                corners.sort();
+                const squareKey = 
+                    `${corners[0]}^${corners[1]}^${corners[2]}^${corners[3]}`;
+                squares.add(squareKey);
+            }
+        }
+    }
+
+    return squares;
 }
 
 function forestCalcSquares(forest) {
@@ -123,6 +111,20 @@ function forestCalcSquares(forest) {
             if (forestContainsAllSegments(forest, others)) {
                 const squareKey = `${index}|${start}|${len}`;
                 forest.squares.add(squareKey);
+            }
+        }
+    }
+
+    const treeArray = [...trees];
+    for (let i = 0; i < treeArray.length; i++) {
+        const upperLeft = treeArray[i];
+        for (let j = i + 1; j < treeArray.length; j++) {
+            const upperRight = treeArray[j];
+            const others = otherTrees(upperLeft, upperRight, false);
+
+            if (others && others.every(t => trees.has(t))) {
+                const squareKey = `${upperLeft}|${upperRight}`;
+                squares.add(squareKey);
             }
         }
     }
